@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.conda/
+*.log
+vision_service/dataset/
+vision_service/dataset_export/
+vision_service/runs/
