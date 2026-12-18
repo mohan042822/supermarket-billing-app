@@ -12,3 +12,8 @@ dist/
 vision_service/dataset/
 vision_service/dataset_export/
 vision_service/runs/
+*.pt
+/frontend/
+/frontend/node_modules/
+/frontend/.next/
+*.pt
