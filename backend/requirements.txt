@@ -5,3 +5,4 @@ SQLAlchemy
 gunicorn
 joblib
 psycopg[binary]>=3.1
+numpy
