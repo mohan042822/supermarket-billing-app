@@ -16,4 +16,7 @@ vision_service/runs/
 /frontend/
 /frontend/node_modules/
 /frontend/.next/
-*.pt
+*.pt4
+# Allow the trained YOLO model required for deployment
+!vision_service/models/
+!vision_service/models/best.pt

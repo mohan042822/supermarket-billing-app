@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import api from "../lib/api";
 
 interface Product {
@@ -18,6 +18,20 @@ interface Movement {
   created_at: string;
 }
 
+interface NewProduct {
+  name: string;
+  category: string;
+  price: string;
+  quantity: string;
+}
+
+const initialProduct: NewProduct = {
+  name: "",
+  category: "",
+  price: "",
+  quantity: "0"
+};
+
 export default function Inventory() {
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
@@ -32,6 +46,10 @@ export default function Inventory() {
   const [movementType, setMovementType] = useState<"IN" | "OUT">("IN");
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState("");
+
+  const [showAddProduct, setShowAddProduct] = useState(false);
+  const [newProduct, setNewProduct] = useState<NewProduct>(initialProduct);
+  const [addProductLoading, setAddProductLoading] = useState(false);
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -120,6 +138,72 @@ export default function Inventory() {
       active = false;
     };
   }, [threshold]);
+
+  // Create a new product using the existing Flask API.
+  async function handleAddProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (addProductLoading) return;
+
+    setError("");
+    setMessage("");
+
+    const name = newProduct.name.trim();
+    const productCategory = newProduct.category.trim();
+    const price = Number(newProduct.price);
+    const initialQuantity = Number(newProduct.quantity);
+
+    if (!name || !productCategory) {
+      setError("Product name and category are required.");
+      return;
+    }
+
+    if (!Number.isFinite(price) || price <= 0) {
+      setError("Enter a valid price greater than zero.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(initialQuantity) ||
+      initialQuantity < 0
+    ) {
+      setError("Initial stock must be a non-negative whole number.");
+      return;
+    }
+
+    setAddProductLoading(true);
+
+    try {
+      await api.post("/api/products/", {
+        name,
+        category: productCategory,
+        price,
+        quantity: initialQuantity
+      });
+
+      setMessage("Product created successfully.");
+      setNewProduct(initialProduct);
+      setShowAddProduct(false);
+
+      try {
+        await loadInventory();
+      } catch (refreshError) {
+        console.error("Inventory refresh error:", refreshError);
+        setError(
+          "Product was created, but inventory refresh failed. Please reload the page."
+        );
+      }
+    } catch (err: any) {
+      console.error("Product creation error:", err);
+
+      setError(
+        err.response?.data?.error ||
+        "Unable to create product. Please try again."
+      );
+    } finally {
+      setAddProductLoading(false);
+    }
+  }
 
   async function handleMovement() {
     if (busy) return;
@@ -246,7 +330,106 @@ export default function Inventory() {
       </div>
 
       <section className="panel">
-        <h2>Product Inventory</h2>
+        <div className="inventory-header">
+          <div>
+            <h2>Product Inventory</h2>
+            <p>Add and manage your supermarket products.</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowAddProduct(value => !value);
+              setError("");
+              setMessage("");
+            }}
+          >
+            {showAddProduct ? "Cancel" : "+ Add Product"}
+          </button>
+        </div>
+
+        {showAddProduct && (
+          <form onSubmit={handleAddProduct} className="add-product-form">
+            <h3>Add New Product</h3>
+
+            <label htmlFor="product-name">Product Name</label>
+            <input
+              id="product-name"
+              type="text"
+              placeholder="Enter product name"
+              value={newProduct.name}
+              onChange={e =>
+                setNewProduct({
+                  ...newProduct,
+                  name: e.target.value
+                })
+              }
+              maxLength={100}
+              required
+              disabled={addProductLoading}
+            />
+
+            <label htmlFor="product-category">Category</label>
+            <input
+              id="product-category"
+              type="text"
+              placeholder="Example: Fruits, Dairy, Grocery"
+              value={newProduct.category}
+              onChange={e =>
+                setNewProduct({
+                  ...newProduct,
+                  category: e.target.value
+                })
+              }
+              maxLength={100}
+              required
+              disabled={addProductLoading}
+            />
+
+            <label htmlFor="product-price">Selling Price (₹)</label>
+            <input
+              id="product-price"
+              type="number"
+              placeholder="Enter selling price"
+              min="0.01"
+              step="0.01"
+              value={newProduct.price}
+              onChange={e =>
+                setNewProduct({
+                  ...newProduct,
+                  price: e.target.value
+                })
+              }
+              required
+              disabled={addProductLoading}
+            />
+
+            <label htmlFor="product-quantity">Initial Stock</label>
+            <input
+              id="product-quantity"
+              type="number"
+              placeholder="Enter initial stock"
+              min="0"
+              step="1"
+              value={newProduct.quantity}
+              onChange={e =>
+                setNewProduct({
+                  ...newProduct,
+                  quantity: e.target.value
+                })
+              }
+              required
+              disabled={addProductLoading}
+            />
+
+            <button
+              type="submit"
+              disabled={addProductLoading}
+            >
+              {addProductLoading ? "Saving Product..." : "Save Product"}
+            </button>
+          </form>
+        )}
 
         <input
           type="text"

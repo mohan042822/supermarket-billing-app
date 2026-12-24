@@ -12,6 +12,7 @@ from flask_api.payment_routes import payment_bp
 from flask_api.inventory_routes import inventory_bp
 from flask_api.analytics_routes import analytics_bp
 from flask_api.recommendation_routes import recommendation_bp
+from flask_api.vision_routes import vision_bp
 
 
 def create_app():
@@ -37,5 +38,6 @@ def create_app():
     app.register_blueprint(inventory_bp)
     app.register_blueprint(analytics_bp)
     app.register_blueprint(recommendation_bp)
+    app.register_blueprint(vision_bp)
 
     return app
